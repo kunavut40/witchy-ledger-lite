@@ -1,0 +1,9 @@
+*.apk
+*.idsig
+*.jks
+*.keystore
+*.zip
+*.log
+.DS_Store
+Thumbs.db
+assets/*4x4.jpg

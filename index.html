@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>รายรับ รายจ่าย Lite</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <div class="sidebar-backdrop hidden" id="sidebarBackdrop"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand-card">
+        <div class="brand-icon">฿</div>
+        <div class="brand-info">
+          <div class="brand-name">รายรับ รายจ่าย</div>
+          <div class="brand-sub">Lite &bull; เรียบง่าย ครบจบ</div>
+        </div>
+      </div>
+
+      <button class="new-entry-btn" id="openNewEntryBtn" type="button">
+        <span>+ บันทึกรายการ</span>
+        <kbd>⌘ K</kbd>
+      </button>
+
+      <div class="nav-section">
+        <div class="nav-label">การเงินประจำวัน</div>
+        <nav class="nav-list">
+          <button class="nav-item active" data-view="overview" type="button">
+            <span class="nav-icon" data-nav-icon="overview">◔</span>
+            <span>ภาพรวม</span>
+          </button>
+          <button class="nav-item" data-view="calendar" type="button">
+            <span class="nav-icon" data-nav-icon="calendar">📅</span>
+            <span>ปฏิทินการใช้เงิน</span>
+          </button>
+          <button class="nav-item" data-view="transactions" type="button">
+            <span class="nav-icon" data-nav-icon="transactions">☰</span>
+            <span>รายการทั้งหมด</span>
+            <span class="nav-count" id="txCountBadge">0</span>
+          </button>
+          <button class="nav-item" data-view="bills" type="button">
+            <span class="nav-icon" data-nav-icon="bills">⚡</span>
+            <span>บิลประจำ &amp; รายการด่วน</span>
+          </button>
+          <button class="nav-item" data-view="budgets" type="button">
+            <span class="nav-icon" data-nav-icon="saving">🎯</span>
+            <span>งบประมาณและเป้าหมาย</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-label">จัดการระบบ</div>
+        <nav class="nav-list">
+          <button class="nav-item" data-view="accounts" type="button">
+            <span class="nav-icon" data-nav-icon="bank">🏛</span>
+            <span>บัญชีและหนี้สิน</span>
+          </button>
+          <button class="nav-item" data-view="periods" type="button">
+            <span class="nav-icon" data-nav-icon="calendar">🗓</span>
+            <span>รอบบัญชีและหมวดหมู่</span>
+          </button>
+          <button class="nav-item" data-view="backup" type="button">
+            <span class="nav-icon" data-nav-icon="debt">💾</span>
+            <span>สำรอง / กู้คืนข้อมูล</span>
+          </button>
+          <button class="nav-item" data-view="settings" type="button">
+            <span class="nav-icon" data-nav-icon="settings">⚙</span>
+            <span>ตั้งค่า &amp; อัปเดต</span>
+            <span class="nav-count hidden" id="updateBadgeDot">ใหม่</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="nav-section accounts-pulse-section">
+        <div class="nav-label">ธีมหน้าจอ</div>
+        <button type="button" class="picker-trigger full" id="openThemeSidebarBtn" style="margin-bottom:10px">
+          <span id="sidebarThemeText">🎨 ดำ (Obsidian)</span>
+          <span class="caret">▾</span>
+        </button>
+        <div class="nav-label">ยอดเงินคงเหลือ</div>
+        <div class="pulse-list" id="accountsPulseList"></div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="เปิดเมนู">☰</button>
+          <div class="company-avatar">฿</div>
+          <div class="title-wrap">
+            <h1 class="company-title">รายรับ รายจ่าย Lite</h1>
+            <p class="company-sub" id="periodSubtitle">รอบบัญชีปัจจุบัน</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button class="picker-trigger top-period-btn" id="openPeriodPickerBtn" type="button">
+            <span id="topPeriodText">เลือกรอบบัญชี</span>
+            <span class="caret">▾</span>
+          </button>
+          <button class="btn-secondary" id="cycleThemeBtn" type="button" title="เปลี่ยนธีม">🎨 ธีม</button>
+          <button class="btn-secondary" id="quickCalendarBtn" type="button">📅 ปฏิทิน</button>
+          <button class="btn-primary" id="newTxTopBtn" type="button">+ บันทึก</button>
+        </div>
+      </header>
+
+      <main class="content-scroll" id="mainContent"></main>
+
+      <!-- Mobile Bottom Navigation Bar -->
+      <nav class="bottom-nav" id="bottomNav" aria-label="เมนูหลักด้านล่าง">
+        <button class="bottom-nav-item active" data-view="overview" type="button">
+          <span class="bnav-icon" data-bnav-icon="overview"></span>
+          <span>ภาพรวม</span>
+        </button>
+
+        <button class="bottom-nav-item" data-view="calendar" type="button">
+          <span class="bnav-icon" data-bnav-icon="calendar"></span>
+          <span>ปฏิทิน</span>
+        </button>
+
+        <div class="bottom-nav-fab-slot">
+          <button class="bottom-nav-fab" id="bottomFabAddBtn" type="button" aria-label="เพิ่มรายการใหม่">
+            <span class="bfab-icon" id="bottomFabIcon"></span>
+          </button>
+        </div>
+
+        <button class="bottom-nav-item" data-view="transactions" type="button">
+          <span class="bnav-icon" data-bnav-icon="transactions"></span>
+          <span>รายการ</span>
+        </button>
+
+        <button class="bottom-nav-item" data-view="accounts" type="button">
+          <span class="bnav-icon" data-bnav-icon="cash"></span>
+          <span>บัญชี</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Add / Edit Transaction Modal -->
+  <div class="modal-backdrop hidden" id="txModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="txModalTitle">บันทึกรายการใหม่</h3>
+          <p>เลือกประเภทและหมวดหมู่แบบพรีเซต กดง่ายแม่นยำ</p>
+        </div>
+        <button class="modal-close" id="closeTxModalBtn" type="button">&times;</button>
+      </div>
+      <form id="txForm" class="modal-form">
+        <input type="hidden" id="txEditId" />
+
+        <div>
+          <div class="field-label">ประเภทรายการ</div>
+          <div class="seg-3" id="txKindSeg">
+            <button type="button" class="seg-btn active" data-kind="expense">↗ รายจ่าย</button>
+            <button type="button" class="seg-btn" data-kind="income">↙ รายรับ</button>
+            <button type="button" class="seg-btn" data-kind="transfer">⇄ โอน/จ่ายหนี้</button>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label>
+            <span>จำนวนเงิน (บาท)</span>
+            <input type="number" id="txAmount" step="0.01" min="0.01" inputmode="decimal" placeholder="0.00" required />
+          </label>
+          <div>
+            <div class="field-label">วันที่</div>
+            <button type="button" class="picker-trigger full" id="txDatePickerBtn">
+              <span id="txDateDisplay">วันนี้</span>
+              <span class="caret">📅</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div>
+            <div class="field-label" id="txAccountLabel">บัญชี</div>
+            <button type="button" class="picker-trigger full" id="txAccountPickerBtn">
+              <span id="txAccountDisplay">เลือกบัญชี</span>
+              <span class="caret">▾</span>
+            </button>
+          </div>
+          <div id="txCatCol">
+            <div class="field-label">หมวดหมู่</div>
+            <button type="button" class="picker-trigger full" id="txCategoryPickerBtn">
+              <span id="txCategoryDisplay">เลือกหมวดหมู่</span>
+              <span class="caret">▾</span>
+            </button>
+          </div>
+          <div id="txToAccCol" class="hidden">
+            <div class="field-label">โอนไปยังบัญชี</div>
+            <button type="button" class="picker-trigger full" id="txToAccountPickerBtn">
+              <span id="txToAccountDisplay">เลือกปลายทาง</span>
+              <span class="caret">▾</span>
+            </button>
+          </div>
+        </div>
+
+        <label>
+          <span>ชื่อรายการ / ร้านค้า</span>
+          <input type="text" id="txTitle" placeholder="เช่น ข้าวกลางวัน, ค่าไฟ, เงินเดือน" />
+        </label>
+
+        <label>
+          <span>หมายเหตุ (ไม่บังคับ)</span>
+          <input type="text" id="txNote" placeholder="รายละเอียดเพิ่มเติม..." />
+        </label>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-danger hidden" id="deleteTxBtn">ลบรายการ</button>
+          <button type="button" class="btn-secondary" id="cancelTxModalBtn">ยกเลิก</button>
+          <button type="submit" class="btn-primary">บันทึก</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add / Edit Account Modal -->
+  <div class="modal-backdrop hidden" id="accModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="accModalTitle">เพิ่มบัญชี / บัตร / หนี้สิน</h3>
+          <p>เลือกประเภทบัญชีแบบพรีเซตด้านล่าง</p>
+        </div>
+        <button class="modal-close" id="closeAccModalBtn" type="button">&times;</button>
+      </div>
+      <form id="accForm" class="modal-form">
+        <input type="hidden" id="accEditId" />
+        <div>
+          <div class="field-label">ประเภทบัญชี</div>
+          <div class="preset-grid-2" id="accKindPresetGrid"></div>
+        </div>
+        <div class="form-row">
+          <label>
+            <span>ชื่อบัญชี</span>
+            <input type="text" id="accName" placeholder="เช่น KBank, เงินสด, บัตร SCB" required />
+          </label>
+          <label>
+            <span>ยอดยกมาเริ่มต้น (บาท)</span>
+            <input type="number" id="accOpening" step="0.01" min="0" inputmode="decimal" value="0" required />
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-danger hidden" id="deleteAccBtn">ลบบัญชี</button>
+          <button type="button" class="btn-secondary" id="cancelAccModalBtn">ยกเลิก</button>
+          <button type="submit" class="btn-primary">บันทึกบัญชี</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 12-Month Period Preset & Editor Modal -->
+  <div class="modal-backdrop hidden" id="periodPickerModal">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <div>
+          <h3>เลือกรอบบัญชี (พรีเซต 12 เดือน)</h3>
+          <p>ตั้งวันเงินเดือนออก หรือแก้ไขวันเริ่ม-สิ้นสุดรอบแบบคร่อมเดือนได้</p>
+        </div>
+        <button class="modal-close" id="closePeriodPickerBtn" type="button">&times;</button>
+      </div>
+      <div class="salary-cycle-bar">
+        <span style="font-size:12px;color:var(--text-secondary)">วันเงินเดือนออก:</span>
+        <div class="cycle-pills" id="salaryDayPills"></div>
+        <button type="button" class="btn-secondary" id="gen12MonthsBtn" style="margin-left:auto">✨ สร้างครบ 12 เดือน</button>
+      </div>
+      <div class="preset-grid-3" id="periodPresetGrid" style="margin-top:12px"></div>
+      <div class="modal-actions" style="margin-top:14px">
+        <button type="button" class="btn-secondary" id="editCurrentPeriodBtn">✎ แก้ไขวันรอบที่เลือก</button>
+        <button type="button" class="btn-primary" id="donePeriodPickerBtn">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Period Dates Modal -->
+  <div class="modal-backdrop hidden" id="editPeriodModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3>แก้ไขรอบบัญชี (คร่อมเดือน)</h3>
+          <p>กำหนดชื่อรอบและวันเริ่ม–วันสิ้นสุดตามรอบเงินเดือนจริง</p>
+        </div>
+        <button class="modal-close" id="closeEditPeriodBtn" type="button">&times;</button>
+      </div>
+      <form id="editPeriodForm" class="modal-form">
+        <input type="hidden" id="editPeriodId" />
+        <label>
+          <span>ชื่อรอบบัญชี</span>
+          <input type="text" id="editPeriodName" required />
+        </label>
+        <div class="form-row">
+          <div>
+            <div class="field-label">วันเริ่มต้นรอบ</div>
+            <button type="button" class="picker-trigger full" id="editPeriodStartBtn">
+              <span id="editPeriodStartText">-</span>
+              <span class="caret">📅</span>
+            </button>
+          </div>
+          <div>
+            <div class="field-label">วันสิ้นสุดรอบ</div>
+            <button type="button" class="picker-trigger full" id="editPeriodEndBtn">
+              <span id="editPeriodEndText">-</span>
+              <span class="caret">📅</span>
+            </button>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="cancelEditPeriodBtn">ยกเลิก</button>
+          <button type="submit" class="btn-primary">บันทึกรอบบัญชี</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Generic Themed Column Preset Picker Modal -->
+  <div class="modal-backdrop hidden" id="presetPickerModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="presetPickerTitle">เลือก</h3>
+          <p id="presetPickerSub">แตะเพื่อเลือก</p>
+        </div>
+        <button class="modal-close" id="closePresetPickerBtn" type="button">&times;</button>
+      </div>
+      <div id="presetPickerBody"></div>
+    </div>
+  </div>
+
+  <!-- Custom Dark Date Picker Modal -->
+  <div class="modal-backdrop hidden" id="datePickerModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3>เลือกวันที่</h3>
+          <p id="dpSelectedPreview">-</p>
+        </div>
+        <button class="modal-close" id="closeDatePickerBtn" type="button">&times;</button>
+      </div>
+      <div class="dp-quick-row">
+        <button type="button" class="btn-secondary" data-dp-quick="today">วันนี้</button>
+        <button type="button" class="btn-secondary" data-dp-quick="yesterday">เมื่อวาน</button>
+        <button type="button" class="btn-secondary" data-dp-quick="monthstart">วันที่ 1 เดือนนี้</button>
+      </div>
+      <div class="cal-nav-inline">
+        <button type="button" class="btn-secondary" id="dpPrevMonth">◀</button>
+        <strong id="dpMonthLabel" style="font-size:13.5px">-</strong>
+        <button type="button" class="btn-secondary" id="dpNextMonth">▶</button>
+      </div>
+      <div class="cal-weekdays" style="margin-top:8px">
+        <div>อา</div><div>จ</div><div>อ</div><div>พ</div><div>พฤ</div><div>ศ</div><div>ส</div>
+      </div>
+      <div class="dp-grid" id="dpGrid"></div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Category Modal -->
+  <div class="modal-backdrop hidden" id="catModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="catModalTitle">เพิ่มหมวดหมู่ใหม่</h3>
+          <p id="catModalSub">สร้างหรือแก้ไขชื่อและไอคอนหมวดหมู่ให้ตรงกับการใช้งาน</p>
+        </div>
+        <button class="modal-close" id="closeCatModalBtn" type="button">&times;</button>
+      </div>
+      <form id="catForm" class="modal-form">
+        <input type="hidden" id="catEditId" />
+        <div id="catKindWrap">
+          <div class="field-label">ประเภท</div>
+          <div class="seg-2" id="catKindSeg">
+            <button type="button" class="seg-btn active" data-ckind="expense">↗ รายจ่าย</button>
+            <button type="button" class="seg-btn" data-ckind="income">↙ รายรับ</button>
+          </div>
+        </div>
+        <div id="catGroupWrap">
+          <div class="field-label">กลุ่มหมวดหมู่หลัก</div>
+          <div class="preset-grid-2" id="catParentGrid"></div>
+        </div>
+        <div>
+          <div class="field-label" id="catIconPickLabel">เลือกไอคอน</div>
+          <div class="emoji-grid" id="catEmojiGrid"></div>
+        </div>
+        <label>
+          <span>ชื่อหมวดหมู่</span>
+          <input type="text" id="catNewName" placeholder="เช่น ชาบู, ค่าส่วนกลาง, นมลูก" required />
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn-danger hidden" id="deleteCatBtn">ลบหมวดหมู่</button>
+          <button type="button" class="btn-secondary" id="cancelCatModalBtn">ยกเลิก</button>
+          <button type="submit" class="btn-primary">บันทึกหมวดหมู่</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Column-Preset Theme & Icon Pack Picker Modal -->
+  <div class="modal-backdrop hidden" id="themePickerModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3>ตั้งค่าธีมและชุดไอคอน</h3>
+          <p>เลือกชุดไอคอน (คลาสสิค / เวทมนตร์) แยกจากสีธีมหน้าจอได้อย่างอิสระ</p>
+        </div>
+        <button class="modal-close" id="closeThemePickerBtn" type="button">&times;</button>
+      </div>
+      <div class="theme-section-title">ชุดไอคอน (Icon Theme)</div>
+      <div class="preset-grid-2" id="iconThemePresetGrid" style="margin-bottom:14px"></div>
+      <div class="theme-section-title">ธีมสีหน้าจอ (เปลี่ยนเฉพาะสี)</div>
+      <div class="preset-grid-2" id="themePresetGrid"></div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Task Modal (Calendar & Matrix Planner) -->
+  <div class="modal-backdrop hidden" id="taskModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="taskModalTitle">เพิ่มตารางงาน / แจ้งเตือน</h3>
+          <p>ตั้งเวลาและแจ้งเตือนล่วงหน้าพร้อมเสียงนาฬิกาปลุก</p>
+        </div>
+        <button class="modal-close" id="closeTaskModalBtn" type="button">&times;</button>
+      </div>
+      <form id="taskForm" class="modal-form">
+        <input type="hidden" id="taskEditId" />
+        <label>
+          <span>ชื่องาน / นัดหมาย</span>
+          <input type="text" id="taskTitle" placeholder="เช่น ประชุมทีม, จ่ายค่าบัตร, ไปรับพัสดุ" required />
+        </label>
+
+        <div class="form-row">
+          <div>
+            <div class="field-label">วันที่</div>
+            <button type="button" class="picker-trigger full" id="taskDatePickerBtn">
+              <span id="taskDateDisplay">วันนี้</span>
+              <span class="caret">📅</span>
+            </button>
+          </div>
+          <label>
+            <span>เวลา (เช่น 18:00)</span>
+            <input type="time" id="taskTime" value="09:00" required />
+          </label>
+        </div>
+
+        <div>
+          <div class="field-label">ระดับความสำคัญ (เมทริกซ์ 4 ช่อง)</div>
+          <div class="preset-grid-2" id="taskQuadGrid"></div>
+        </div>
+
+        <div>
+          <div class="field-label">แจ้งเตือนก่อนถึงเวลา (เสียงนาฬิกาปลุก)</div>
+          <div class="cycle-pills" id="taskRemindPills"></div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-danger hidden" id="deleteTaskBtn">ลบงาน</button>
+          <button type="button" class="btn-secondary" id="testAlarmBtn">🔊 ทดสอบเสียงปลุก</button>
+          <button type="button" class="btn-secondary" id="cancelTaskModalBtn">ยกเลิก</button>
+          <button type="submit" class="btn-primary">บันทึกงาน</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Alarm Ringing Overlay Modal -->
+  <div class="modal-backdrop hidden" id="alarmRingModal">
+    <div class="modal-card" style="text-align:center">
+      <div class="alarm-pulse-badge">⏰</div>
+      <h3 id="alarmRingTitle" style="font-size:18px;margin-bottom:4px">แจ้งเตือนตารางงาน</h3>
+      <p id="alarmRingBody" style="font-size:13px;color:var(--text-secondary);margin-bottom:16px">-</p>
+      <div class="modal-actions" style="justify-content:center">
+        <button type="button" class="btn-secondary" id="snoozeAlarmBtn">เลื่อน 5 นาที</button>
+        <button type="button" class="btn-primary" id="stopAlarmBtn">ปิดเสียงปลุก</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Minimal KPI Summary Modal -->
+  <div class="modal-backdrop hidden" id="kpiSummaryModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="kpiSumTitle">สรุปยอด</h3>
+          <p id="kpiSumSub">-</p>
+        </div>
+        <button class="modal-close" id="closeKpiSumBtn" type="button">&times;</button>
+      </div>
+      <div id="kpiSumBody"></div>
+    </div>
+  </div>
+
+  <input type="file" id="restoreFileInput" accept=".json,application/json" class="hidden" />
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
